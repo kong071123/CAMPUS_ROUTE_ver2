@@ -1,5 +1,7 @@
 import * as myongji from './campus-data.js';
 import * as gwanak from './snu-data.js';
+import * as erica from './erica-data.js';
+import { ericaLandscape } from './erica-landscape.js';
 import { snuLandscape } from './snu-landscape.js';
 import { campusId as activeCampusId } from './active-campus.js';
 // Footprints in the annotated campus plan. Each tuple contains width, depth,
@@ -29,12 +31,12 @@ const shapes={
 const hash=n=>{const x=Math.sin(n*1245.37+9.77)*42567.9;return x-Math.floor(x)};
 const footprint=(b)=>{const [w,d,h,a,type]=architecture[b.id]||[55,34,28,-.47,'bar'];return {b,h,w,d,type,at:(x,y)=>[b.x+x*Math.cos(a)-y*Math.sin(a),b.y+x*Math.sin(a)+y*Math.cos(a)],poly:shapes[type].map(([x,y])=>[b.x+x*w*Math.cos(a)-y*d*Math.sin(a),b.y+x*w*Math.sin(a)+y*d*Math.cos(a)])}};
 const validCoordinate = point => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]);
-const gwanakRoofs = {
+const mappedRoofs = {
   '강의동':['#7486af','#495c85'], '연구동':['#778d9e','#4c637e'], '도서관':['#8796ba','#505d8b'],
   '생활관':['#a39e8d','#736e65'], '체육시설':['#6b8f92','#40626e'], '문화시설':['#a3939d','#706577']
 };
 
-function gwanakModel(b) {
+function mappedModel(b) {
   // Building outlines use the same plan coordinates as the walking network.
   let poly = (b.footprint || []).filter(validCoordinate);
   if (poly.length > 3 && poly[0][0] === poly.at(-1)[0] && poly[0][1] === poly.at(-1)[1]) poly = poly.slice(0,-1);
@@ -50,27 +52,29 @@ function gwanakModel(b) {
   if (winding < 0) poly.reverse();
   const xs = poly.map(point=>point[0]), ys = poly.map(point=>point[1]);
   const w = Math.max(...xs)-Math.min(...xs), d = Math.max(...ys)-Math.min(...ys);
-  return { b, poly, w, d, h:isMarker ? 0 : b.height || 9, type:'gwanak', isMarker, at:(x,y)=>[b.x+x,b.y+y] };
+  return { b, poly, w, d, h:isMarker ? 0 : b.height || 9, type:'mapped', isMarker, at:(x,y)=>[b.x+x,b.y+y] };
 }
 
 export function createCampusMap(canvas,{campusId=activeCampusId,selected=null,onSelect=()=>{}}={}){
- const isGwanak=campusId==='snu-gwanak';
- const maxZoom=isGwanak?8:3.3;
- const buildings=isGwanak?gwanak.snuBuildings:myongji.buildings;
- const roads=isGwanak?gwanak.snuRoads:myongji.roads;
- const walkways=isGwanak?gwanak.snuWalkways:myongji.walkways;
- const transitStops=isGwanak?gwanak.snuTransitStops:myongji.transitStops;
+ const mappedScene = {
+   'snu-gwanak': {buildings:gwanak.snuBuildings, roads:gwanak.snuRoads, walkways:gwanak.snuWalkways, transitStops:gwanak.snuTransitStops,
+     landscape:snuLandscape, center:'62', labels:['60','62','62-1','63','73','16','151','58','200','301','302','71','109'], labelSuffix:'동 '},
+   'hy-erica': {buildings:erica.ericaBuildings, roads:erica.ericaRoads, walkways:erica.ericaWalkways, transitStops:erica.ericaTransitStops,
+     landscape:ericaLandscape, center:'401', labels:['101','103','401','209','301','306','402','201','206','205','503','317'], labelSuffix:' '}
+ }[campusId];
+ const {buildings, roads, walkways, transitStops} = mappedScene || myongji;
+ const maxZoom=mappedScene?8:3.3;
  const places=Object.fromEntries([...buildings,...transitStops].map(p=>[p.id,p]));
- const models=buildings.map(isGwanak?gwanakModel:footprint);
- const landmarks=new Set(['60','62','62-1','63','73','16','151','58','200','301','302','71','109']);
- const labelOrder=isGwanak ? buildings.slice().sort((a,b)=>Number(landmarks.has(b.id))-Number(landmarks.has(a.id))) : buildings;
+ const models=buildings.map(mappedScene?mappedModel:footprint);
+ const landmarks=new Set(mappedScene?.labels);
+ const labelOrder=mappedScene ? buildings.slice().sort((a,b)=>Number(landmarks.has(b.id))-Number(landmarks.has(a.id))) : buildings;
  const modelById=Object.fromEntries(models.map(model=>[model.b.id,model]));
  const placeCoordinate=id=>{
    const place=places[id];
    return place?.x!=null?[place.x,place.y]:place?.entry;
  };
- if(selected===null)selected=isGwanak?'62':'Y9';
- const attribution=isGwanak?document.createElement('a'):null;
+ if(selected===null)selected=mappedScene?.center||'Y9';
+ const attribution=mappedScene?document.createElement('a'):null;
  if(attribution){
    attribution.className='cw-map-credit';
    attribution.href='https://www.openstreetmap.org/copyright';
@@ -79,7 +83,7 @@ export function createCampusMap(canvas,{campusId=activeCampusId,selected=null,on
    (canvas.closest('.cw-preview') || canvas.parentElement).append(attribution);
  }
  const ctx=canvas.getContext('2d');let view='3D',zoom=1,panX=0,panY=0,w=0,h=0,dpr=1,frame=0,route,step=-1,showLabels=true,hit=[],gesture=null;
- let center=isGwanak?[640,558]:[835,385], activePoint=null, autoFit=true, wholeCampus=false, labelHits=[], labelBounds=[];
+ let center=mappedScene?[640,558]:[835,385], activePoint=null, autoFit=true, wholeCampus=false, labelHits=[], labelBounds=[];
  // Move a small overlay above the cached canvas scene. Panning and zooming
  // reproject the leg, while the animation never repaints the campus buildings.
  const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -196,14 +200,14 @@ export function createCampusMap(canvas,{campusId=activeCampusId,selected=null,on
  }
  function rect(x,y,ww,dd,a,fill,stroke){const at=(u,v)=>proj(x+u*Math.cos(a)-v*Math.sin(a),y+u*Math.sin(a)+v*Math.cos(a));poly([at(-ww/2,-dd/2),at(ww/2,-dd/2),at(ww/2,dd/2),at(-ww/2,dd/2)],fill,stroke,.8)}
  function ground(){
- const grad=ctx.createRadialGradient(w*.55,h*.48,20,w*.55,h*.48,Math.max(w,h)*.78);grad.addColorStop(0,isGwanak?'#263448':'#21364a');grad.addColorStop(.48,isGwanak?'#1a2737':'#13293b');grad.addColorStop(1,'#091523');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
+ const grad=ctx.createRadialGradient(w*.55,h*.48,20,w*.55,h*.48,Math.max(w,h)*.78);grad.addColorStop(0,mappedScene?'#263448':'#21364a');grad.addColorStop(.48,mappedScene?'#1a2737':'#13293b');grad.addColorStop(1,'#091523');ctx.fillStyle=grad;ctx.fillRect(0,0,w,h);
  for(let u=-400;u<2100;u+=65){line(plot([[u,-650],[u,1750]]),'#6392b70e');line(plot([[-500,u],[2100,u]]),'#6392b70e')}
- if(isGwanak){
+ if(mappedScene){
    const surfaces={
      forest:['#233a35','#33483b'],grass:['#30443b','#46604e'],stadium:['#3f4248','#776666'],
      water:['#234454','#477481'],pitch:['#314e46','#718880'],soccer:['#375644','#849c82'],tennis:['#35534d','#8b9e90']
    };
-   for(const [kind,ring] of snuLandscape){
+   for(const [kind,ring] of mappedScene.landscape){
      const points=plot(ring);
      if(kind==='stream'){line(points,'#42697b',2);continue}
      const [fill,stroke]=surfaces[kind];
@@ -222,7 +226,7 @@ export function createCampusMap(canvas,{campusId=activeCampusId,selected=null,on
  for(let r=.13;r<1.5;r+=.043){const pts=[];for(let i=0;i<=105;i++){const t=i*Math.PI/52.5,v=1+.096*Math.cos(3*t+r)+.071*Math.sin(5*t+.8*r)+.032*Math.cos(9*t);pts.push(proj(cx+Math.cos(t)*rx*r*v,cy+Math.sin(t)*ry*r*v))}line(pts,'#668d9c23',.7)}}
  }
  function sports(){
- if(isGwanak)return;
+ if(mappedScene)return;
  const field=(x,y,breadth,length,angle,stadium)=>{
    const cs=Math.cos(angle),sn=Math.sin(angle);
    const spot=(u,v)=>[x+u*cs-v*sn,y+u*sn+v*cs];
@@ -249,7 +253,7 @@ export function createCampusMap(canvas,{campusId=activeCampusId,selected=null,on
  }
  function roadwork(){
  const scale=Math.hypot(proj(1,0)[0]-proj(0,0)[0],proj(1,0)[1]-proj(0,0)[1]);
- if(isGwanak){
+ if(mappedScene){
    for(const r of roads)line(plot(r),'#839bb16b',Math.max(1.1,4.2*scale));
    for(const r of roads)line(plot(r),'#3d5061',Math.max(.8,2.9*scale));
    for(const p of walkways)line(plot(p),'#a9b9b66e',Math.max(.65,1.2*scale));
@@ -259,7 +263,7 @@ export function createCampusMap(canvas,{campusId=activeCampusId,selected=null,on
  for(const p of walkways){line(plot(p),'#5c74805e',Math.max(1.4,3.1*scale))}
  }
  function campusGround(){
-   if(isGwanak)return;
+   if(mappedScene)return;
    const blocks=[
     [[855,217],[925,264],[990,368],[954,407],[906,421],[833,272]],
     [[745,347],[818,304],[897,447],[817,476]],
@@ -281,7 +285,7 @@ export function createCampusMap(canvas,{campusId=activeCampusId,selected=null,on
    }
  }
  function tree(x,y,n){const [px,py]=proj(x,y),r=2+hash(n+16)*3.6;ctx.fillStyle='#071a21a5';ctx.beginPath();ctx.ellipse(px+r*.5,py,r*1.45,r*.68,0,0,Math.PI*2);ctx.fill();const crown=ctx.createRadialGradient(px-r*.45,py-r,0,px,py-r*.6,r*1.18);crown.addColorStop(0,'#385853');crown.addColorStop(.55,'#253f3e');crown.addColorStop(1,'#152d30');ctx.fillStyle=crown;ctx.beginPath();ctx.ellipse(px,py-r*.7,r,r*1.17,0,0,Math.PI*2);ctx.fill()}
- const trees=[];for(let i=0;!isGwanak&&i<2650;i++){const x=hash(i+11)*1700-100,y=hash(2*i+775)*1450-150;
+ const trees=[];for(let i=0;!mappedScene&&i<2650;i++){const x=hash(i+11)*1700-100,y=hash(2*i+775)*1450-150;
  const open=(x<650&&y>310&&y<640)||(x>970&&y>790)||(x<540&&y<55)||(x>1300);
  const close=models.some(m=>Math.abs(x-m.b.x)<m.w*.61&&Math.abs(y-m.b.y)<m.d*.78);
  if(!close&&(open||hash(i*97)<.095))trees.push([x,y,i]);}
@@ -301,15 +305,15 @@ export function createCampusMap(canvas,{campusId=activeCampusId,selected=null,on
  for(const [i,j] of sides){const a=base[i],bpt=base[j],c=roof[j],d=roof[i],lit=a[1]<bpt[1];
  const g=ctx.createLinearGradient(0,Math.min(c[1],d[1]),0,Math.max(a[1],bpt[1]));g.addColorStop(0,primary?'#45659c':lit?'#344e6c':'#28405c');g.addColorStop(1,lit?'#1d334e':'#182a40');poly([a,bpt,c,d],g,primary?'#85a8dfaa':'#6381a577',.65);
  const dist=Math.hypot(m.poly[j][0]-m.poly[i][0],m.poly[j][1]-m.poly[i][1]);
- const cols=Math.floor(dist/(isGwanak?2.7:6)),floors=Math.max(1,Math.round(z/(isGwanak?1.36:6.2)));
+ const cols=Math.floor(dist/(mappedScene?2.7:6)),floors=Math.max(1,Math.round(z/(mappedScene?1.36:6.2)));
  const pt=(u,v)=>[a[0]+(bpt[0]-a[0])*u+(d[0]-a[0])*v,a[1]+(bpt[1]-a[1])*u+(d[1]-a[1])*v];
  for(let f=0;f<floors;f++){line([pt(0,(f+.02)/floors),pt(1,(f+.02)/floors)],'#9bb3d03d',.55);for(let col=0;col<cols;col++){const left=(col+.20)/cols,right=(col+.81)/cols,low=(f+.23)/floors,high=(f+.70)/floors;const bright=hash(37*col+f*5+i+z);
  poly([pt(left,low),pt(right,low),pt(right,high),pt(left,high)],bright>.93?'#eadcad':bright>.65?(primary?'#c2deff':'#9ab5cc'):bright>.22?'#577da0':'#293e56')}}
  }
- const roofColor=isGwanak?gwanakRoofs[b.category]||['#79899e','#4f617d']:['#52729e','#2d4369'];
+ const roofColor=mappedScene?mappedRoofs[b.category]||['#79899e','#4f617d']:['#52729e','#2d4369'];
  const g=ctx.createLinearGradient(roof[0][0],roof[0][1]-10,roof[2][0]+1,roof[2][1]+20);g.addColorStop(0,primary?'#709cff':roofColor[0]);g.addColorStop(1,primary?'#315bd2':roofColor[1]);poly(roof,g,primary?'#c2d8ff':'#7f9cc2',1.15);
  ctx.save();path(roof,true);ctx.clip();for(let j=-m.d*.6;j<m.d*.6;j+=6)line(plot([m.at(-m.w*.55,j),m.at(m.w*.55,j)],z+.1),'#abc4ea22',.65);
- ctx.restore();if(!isGwanak)roofEquipment(m,z,primary);
+ ctx.restore();if(!mappedScene)roofEquipment(m,z,primary);
  hit.push({b:b.id,poly:roof.concat(base.slice().reverse()),roof,base});
  }
  function label(id,color,solid) {
@@ -319,7 +323,7 @@ export function createCampusMap(canvas,{campusId=activeCampusId,selected=null,on
    if(x<4||x>w-4||y<4||y>h-4)return;
    const font=(solid?'700 13px':'600 11px')+' "Malgun Gothic",sans-serif';
    ctx.font=font;
-   const prefix=b.code&&(solid||isGwanak)?b.code+(isGwanak?'동 ':'  '):'';
+   const prefix=b.code&&(solid||mappedScene)?b.code+(mappedScene?.labelSuffix||'  '):'';
    const textWidth=ctx.measureText(b.name).width+ctx.measureText(prefix).width;
    const bw=Math.ceil(textWidth)+(solid?16:8), bh=solid?25:16, gap=solid?17:3;
    const options=[
@@ -388,11 +392,11 @@ export function createCampusMap(canvas,{campusId=activeCampusId,selected=null,on
  if(route){if(route.from!==route.to)label(route.from,'#8cafff',true);label(route.to,'#c5f47d',true)}
  else if(selected)label(selected,'#96b5ff',true);
  if(showLabels){
-   const limit=isGwanak ? Math.max(3,Math.min(w<540?5:13,Math.floor(w*h/47000))) : Infinity;
+   const limit=mappedScene ? Math.max(3,Math.min(w<540?5:13,Math.floor(w*h/47000))) : Infinity;
    const start=labelHits.length;
    for(const b of labelOrder){
      if(labelHits.length-start>=limit)break;
-     if(isGwanak && zoom<1.1 && !landmarks.has(b.id))continue;
+     if(mappedScene && zoom<1.1 && !landmarks.has(b.id))continue;
      if(b.id!==route?.from&&b.id!==route?.to&&(route||b.id!==selected))label(b.id,'#9baec9',false);
    }
  }
@@ -416,7 +420,7 @@ export function createCampusMap(canvas,{campusId=activeCampusId,selected=null,on
    const xs=screen.map(point=>point[0]),ys=screen.map(point=>point[1]);
    const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys);
    const padX=Math.min(w*.19,fitRoute?56:27), padY=Math.min(h*.19,fitRoute?62:36);
-   const maximum=fitRoute?(isGwanak?4:1.24):1.35;
+   const maximum=fitRoute?(mappedScene?4:1.24):1.35;
    zoom=Math.max(.12,Math.min(maximum,(w-2*padX)/Math.max(1,right-left),(h-2*padY)/Math.max(1,bottom-top)));
    panX=-zoom*((left+right)/2-w*.5);
    panY=-zoom*((top+bottom)/2-h*.54)-h*.04;

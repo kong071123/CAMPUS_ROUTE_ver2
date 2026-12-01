@@ -1,6 +1,6 @@
 // This editor uses the same plan coordinates as the 3D map. A pin belongs to
 // the text of one step, so moving or removing a line cannot silently reassign it.
-export function attachStepPinEditor(form, { buildings, roads, walkways, approximateEntries = false }) {
+export function attachStepPinEditor(form, { buildings, roads, walkways, approximateEntries = false, codeSuffix = '' }) {
   const input = form.elements.steps;
   const panel = document.createElement('details');
   panel.innerHTML = '<summary class="fine">단계별 지도 위치 표시 (선택)</summary>' +
@@ -21,7 +21,7 @@ export function attachStepPinEditor(form, { buildings, roads, walkways, approxim
   const width = canvas.width, height = canvas.height;
   const byId = new Map(buildings.map(place => [place.id, place]));
   for (const place of buildings.filter(b => Array.isArray(b.entry))) {
-    buildingSelect.add(new Option(approximateEntries ? place.name+' · '+place.id+'동' : place.name, place.id));
+    buildingSelect.add(new Option(approximateEntries ? place.name+' · '+place.code+codeSuffix : place.name, place.id));
   }
   let rows = [], center = [640,558], scale = 1, cursor = null, keyboard = false;
   const active = () => rows[stepSelect.selectedIndex];

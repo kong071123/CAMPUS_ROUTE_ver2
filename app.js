@@ -28,9 +28,9 @@ let campus=getCampusPreference(), selectionCleanup=null, currentTransfer=null;
 document.title = campus ? 'CampusWay · ' + campusInfo.university + ' ' + campusInfo.name : 'CampusWay · 학교·캠퍼스 선택';
 $('#footer-campus').textContent = campusInfo.university + ' ' + campusInfo.name;
 $('#campus-source').href = campusSource;
-if (campusId === 'snu-gwanak') {
+if (campusId !== 'mju-yongin') {
   const note = document.createElement('small');
-  note.className = 'gwanak-map-note';
+  note.className = 'map-data-note';
   note.textContent = '건물 높이는 일부 추정값이에요. 도보 안내는 건물 주변 보행로까지 이어져요.';
   $('#campus-source').before(note);
 }
@@ -78,6 +78,7 @@ function heading(tag,title){return '<div class="secondary-head"><div class="kick
 function nameOf(id) {
  const place=locations[id];
  if(!place)return '';
+ if(campusId==='hy-erica' && buildingById[id])return place.name+' ('+place.code+')';
  return campusId==='snu-gwanak' && buildingById[id] && !place.name.includes(id+'동') ? place.name+' ('+id+'동)' : place.name;
 }
 function options(selected, includeStops=false){return (includeStops?[...buildings,...transitStops]:buildings).map(p=>'<option value="'+esc(p.id)+'" '+(p.id===selected?'selected':'')+'>'+esc(p.name)+' · '+esc(p.code||p.direction)+'</option>').join('')}
@@ -190,7 +191,8 @@ function openPicker(kind){
  let searchOrigin=buildingById[state.from.id]?state.from:state.pinFrom;
  function update(){
  const query=input.value.trim(),code=query.replace(/\s/g,'').toUpperCase(),room=parseRoom(query);
- const choices=room?[room.building]:buildings.filter(b=>!query||b.name.includes(query)||String(b.code).toUpperCase().startsWith(code)||b.id===code.replace(/동$/,'')||(Array.isArray(b.aliases)?b.aliases:[]).some(alias=>alias.includes(query))||b.category.includes(query)||(query==='예체능관'&&b.id==='Y6'));
+ const buildingCode=campusId==='hy-erica'?code.replace(/^Y(?=\d{3}$)/,''):code.replace(/동$/,'');
+ const choices=room?[room.building]:buildings.filter(b=>!query||b.name.includes(query)||String(b.code).toUpperCase().startsWith(code)||b.id===buildingCode||(Array.isArray(b.aliases)?b.aliases:[]).some(alias=>alias.includes(query))||b.category.includes(query)||(query==='예체능관'&&b.id==='Y6'));
  list.innerHTML=choices.length?choices.map(b=>'<button class="result-row" data-place="'+b.id+'">'+icon('building')+'<div><strong>'+esc(room?.label||b.name)+'</strong><small>'+esc(room?.code||b.category)+'</small></div><code class="small-code">'+esc(b.id)+'</code></button>').join(''):'<div class="empty">일치하는 건물이나 강의실이 없어요.</div>';
  if(kind==='info'&&room){
    const quick=document.createElement('div');
@@ -332,7 +334,7 @@ function renderShortcuts(){
 function openShare(from,to){
  const field=(label,name,attrs='')=>'<label>'+label+'<input class="form-control" name="'+name+'" '+attrs+'></label>';
  openDialog('<h2>지름길 등록</h2><form class="form-stack" id="share-form"><div class="form-grid"><label>출발 건물<select class="form-control" name="from">'+options(from)+'</select></label><label>도착 지점<select class="form-control" name="to">'+options(to,true)+'</select></label></div><div class="form-grid">'+field('출발 출입구','departure','maxlength="40" required placeholder="예: '+esc(nameOf(from))+' 앞 출입구"')+field('도착 출입구·방향','arrival','maxlength="40" required')+'</div><label>안내 단계 · 줄마다 한 단계씩<textarea class="form-control" name="steps" required placeholder="출입구를 나와 앞길을 따라 걷기&#10;갈림길에서 목적지 방향으로 이동하기"></textarea></label><div class="form-grid">'+field('걸어본 시간 (분)','minutes','type="number" min="1" max="120" required')+field('측정 날짜','date','type="date" required max="'+koreaClock().date+'" value="'+koreaClock().date+'"')+'</div>'+field('계단·언덕 등 주의사항 (선택)','warning','maxlength="200"')+'<details><summary class="fine">통행 가능 요일·시간 설정</summary><div class="flex-gap gap-top" style="flex-wrap:wrap">'+dayNames.slice(1).map((d,i)=>'<label><input type="checkbox" name="day" value="'+(i+1)+'">'+d+'</label>').join('')+'</div><div class="form-grid gap-top">'+field('시작 시각','opens','type="time"')+field('종료 시각','closes','type="time"')+'</div></details><div class="error-text" role="alert" id="share-error"></div><button class="primary-btn" type="submit">'+icon('route')+'공유하기</button></form>');
- const f=$('#share-form'),error=$('#share-error');const pinEditor=attachStepPinEditor(f,{buildings,roads,walkways,approximateEntries:campusId==='snu-gwanak'});let id=crypto.randomUUID();
+ const f=$('#share-form'),error=$('#share-error');const pinEditor=attachStepPinEditor(f,{buildings,roads,walkways,approximateEntries:campusId!=='mju-yongin',codeSuffix:campusId==='snu-gwanak'?'동':''});let id=crypto.randomUUID();
  function setArrival(){const stop=transitStops.find(p=>p.id===f.elements.to.value);f.elements.arrival.readOnly=!!stop;f.elements.arrival.value=stop?.direction||''}
  f.elements.to.onchange=setArrival;setArrival();
  f.addEventListener('input',()=>{id=crypto.randomUUID();error.textContent=''});

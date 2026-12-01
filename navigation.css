@@ -6,10 +6,10 @@
   --nav-soft: #b7c5d9;
 }
 
-[data-campus="snu-gwanak"] #main > footer { flex-wrap: wrap; }
-.gwanak-map-note { font: inherit; line-height: 1.5; }
+[data-campus="snu-gwanak"] #main > footer, [data-campus="hy-erica"] #main > footer { flex-wrap: wrap; }
+.map-data-note { font: inherit; line-height: 1.5; }
 @media (max-width: 640px) {
-  .gwanak-map-note { order: 1; flex-basis: 100%; }
+  .map-data-note { order: 1; flex-basis: 100%; }
 }
 
 #map-view .nav-heading { padding-block: 24px 19px; }

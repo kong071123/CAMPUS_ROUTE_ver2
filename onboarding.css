@@ -37,6 +37,9 @@
 .cw-select[data-school="snu"] .cw-preview { background:linear-gradient(148deg,#252662,#17243b 54%,#121c29) }
 :root[data-campus-school="snu"] { --panel:#171c30;--field:#20263c;--line:#333d58 }
 :root[data-campus-school="snu"] .nav-sheet { background:linear-gradient(135deg,#222440,#151a2b) }
+.cw-select[data-school="hanyang"] .cw-preview { background:linear-gradient(148deg,#134679,#122f4e 54%,#101c2c) }
+:root[data-campus="hy-erica"] { --panel:#132438;--field:#19324b;--line:#2f4b65 }
+:root[data-campus="hy-erica"] .nav-sheet { background:linear-gradient(135deg,#18304b,#111e30) }
 .cw-watermark { position:absolute;right:-.08em;bottom:-.25em;transform:rotate(-9deg);color:var(--university-color);opacity:.22;white-space:nowrap;font:800 clamp(100px,13vw,220px)/1.3 Arial,sans-serif;letter-spacing:-.085em }
 .cw-watermark svg { width:clamp(175px,27vw,410px);height:auto }
 .cw-controls { background:linear-gradient(155deg,#131d2d,#101826 70%);padding:clamp(19px,2.2vw,34px);display:flex;flex-direction:column;gap:21px }

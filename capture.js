@@ -1,5 +1,6 @@
 import { campusId, courses, parseRoom } from './active-campus.js';
 import { readSnuCourseText } from './snu-rooms.js';
+import { readEricaCourseText } from './erica-rooms.js';
 
 const sourcePrint='378da987fd42f1d3e900ddf1011dc2dbcdfb3d653f9f509153021363b9e0f46b';
 const cdn='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/';
@@ -92,6 +93,8 @@ export async function readCapture(file,onStatus,signal){
    let code, name;
    if(campusId==='snu-gwanak'){
     ({code,name}=readSnuCourseText(lines));
+   }else if(campusId==='hy-erica'){
+    ({code,name}=readEricaCourseText(lines));
    }else{
     const roomMatch=lines.join(' ').toUpperCase().match(/Y\s*[- ]?\s*(?:\d[ -]*){3,5}/);
     code=roomMatch?roomMatch[0].replace(/[\s-]/g,''):'';

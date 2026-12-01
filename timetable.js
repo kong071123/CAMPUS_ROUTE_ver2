@@ -1,11 +1,16 @@
-import { campusId, buildings, courses as initialCourses, parseRoom } from './active-campus.js';
+import { campusId, campusInfo, buildings, courses as initialCourses, parseRoom } from './active-campus.js';
 import { readCapture } from './capture.js';
+import { ericaRoomParts } from './erica-rooms.js';
 import { snuRoomParts } from './snu-rooms.js';
 import { createCampusMap } from './campus-map.js';
 
-const isGwanak = campusId === 'snu-gwanak';
-const storageKey = isGwanak ? 'snu.gwanak.timetable.v1' : 'mju.nature.timetable.v1';
-const roomExample = isGwanak ? '301동 417호' : 'Y9129';
+const timetableKeys = {
+  'snu-gwanak':'snu.gwanak.timetable.v1',
+  'hy-erica':'hanyang.erica.timetable.v1',
+  'mju-yongin':'mju.nature.timetable.v1'
+};
+const storageKey = timetableKeys[campusId];
+const roomExample = campusInfo.roomExample.split(' · ')[0];
 const days = ['', '월', '화', '수', '목', '금', '토', '일'];
 const palette = ['#ca796a', '#cca758', '#92a95f', '#68afa1', '#7293cc', '#d3965c', '#8672b9', '#69aa77'];
 const icons = {
@@ -55,7 +60,8 @@ function errorsFor(row, others) {
   if (!getBuilding(row.buildingId)) errors.buildingId = '건물을 목록에서 선택해 주세요.';
   if (!row.room.trim() || row.room.trim().length > 20) errors.room = '강의실을 1~20자로 입력해 주세요.';
   const parsed = parseRoom(row.room);
-  if (isGwanak && !parsed && snuRoomParts(row.room)) errors.room = '지도에 등록된 동 번호를 확인해 주세요.';
+  if (!parsed && ((campusId === 'snu-gwanak' && snuRoomParts(row.room)) ||
+      (campusId === 'hy-erica' && ericaRoomParts(row.room)))) errors.room = '지도에 등록된 건물 번호를 확인해 주세요.';
   if (parsed && row.buildingId && parsed.buildingId !== row.buildingId) errors.buildingId = `이 강의실 코드는 ${parsed.building.name}에 해당해요.`;
   return errors;
 }
@@ -69,7 +75,7 @@ function fieldHtml(row) {
     ${wrap('start','시작 시각',`<input name="start" type="time" value="${escapeHtml(row.start)}" required>`)}
     ${wrap('end','종료 시각',`<input name="end" type="time" value="${escapeHtml(row.end)}" required>`)}
     ${wrap('room','강의실',`<input name="room" type="text" maxlength="20" placeholder="예) ${roomExample}" value="${escapeHtml(row.room)}" required autocomplete="off">`)}
-    ${wrap('buildingId','건물',`<select name="buildingId"><option value="">건물 선택</option>${buildings.map(b => option(b.id,isGwanak ? b.code+' · '+b.name : b.name,row.buildingId)).join('')}</select>`)}
+    ${wrap('buildingId','건물',`<select name="buildingId"><option value="">건물 선택</option>${buildings.map(b => option(b.id,campusId !== 'mju-yongin' ? b.code+' · '+b.name : b.name,row.buildingId)).join('')}</select>`)}
     <p class="tt-room-hint tt-wide"></p>
   </div>`;
 }
@@ -131,7 +137,7 @@ export function mountTimetable(container, {onNavigate, onChange, getNavigationRo
     previewMap = null;
     const visibleDays = [1,2,3,4,5,...[6,7].filter(d => rows.some(r => r.day===d) || selectedDay === d)];
     const daily = rows.filter(r => r.day === selectedDay);
-    view.innerHTML = `<div class="tt-pagehead"><div><div class="tt-term">${isGwanak ? '서울대학교 관악캠퍼스' : '2026년 2학기'}</div><h1>내 시간표</h1></div>
+    view.innerHTML = `<div class="tt-pagehead"><div><div class="tt-term">${campusId === 'mju-yongin' ? '2026년 2학기' : escapeHtml(campusInfo.university+' '+campusInfo.name)}</div><h1>내 시간표</h1></div>
       <div class="tt-head-actions"><button class="tt-btn" type="button" data-action="import">${icon('upload')}캡처 가져오기</button><button class="tt-btn tt-primary" type="button" data-action="add">${icon('add')}수업 추가</button></div></div>
       <div class="tt-columns"><div class="tt-card tt-schedule"><div class="tt-cardhead"><div><h2>주간 시간표</h2><p>${new Set(rows.map(r=>r.name)).size}과목 · 주 ${rows.length}회 수업</p></div>
       ${rows.length ? `<div class="tt-mode" aria-label="시간표 보기 방식"><button type="button" aria-label="주간 격자" aria-pressed="${mode==='grid'}" data-mode="grid">${icon('grid')}</button><button type="button" aria-label="목록" aria-pressed="${mode==='list'}" data-mode="list">${icon('rows')}</button></div>` : ''}</div>

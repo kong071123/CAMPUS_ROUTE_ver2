@@ -8,7 +8,7 @@ const schools = [
   { id: 'snu', name: '서울대학교', short: 'SNU', en: 'Seoul National University', aliases: '서울대 관악 서울 관악구', color: '#b3c1ff', deep: '#0f0f70', campuses: [['snu-gwanak', '관악캠퍼스', '서울', true]] },
   { id: 'korea', name: '고려대학교', short: 'KU', en: 'Korea University', aliases: '고려대 고대', color: '#f39aa7', deep: '#9a2940', campuses: [['ku-seoul', '서울캠퍼스', '서울'], ['ku-sejong', '세종캠퍼스', '세종']] },
   { id: 'yonsei', name: '연세대학교', short: 'YS', en: 'Yonsei University', aliases: '연세대 연대', color: '#83aafa', deep: '#164b9c', campuses: [['ys-sinchon', '신촌캠퍼스', '서울'], ['ys-intl', '국제캠퍼스', '인천']] },
-  { id: 'hanyang', name: '한양대학교', short: 'HY', en: 'Hanyang University', aliases: '한양대 한대', color: '#7dc9eb', deep: '#08658a', campuses: [['hy-seoul', '서울캠퍼스', '서울'], ['hy-erica', 'ERICA캠퍼스', '안산']] },
+  { id: 'hanyang', name: '한양대학교', short: 'HY', en: 'Hanyang University', aliases: '한양대 한대 한양대에리카 한양대ERICA 안산', color: '#81c7ff', deep: '#0e4a84', campuses: [['hy-seoul', '서울캠퍼스', '서울'], ['hy-erica', 'ERICA캠퍼스', '안산', true]] },
   { id: 'skku', name: '성균관대학교', short: 'SKKU', en: 'Sungkyunkwan University', aliases: '성균관대 성대', color: '#a7c86d', deep: '#486729', campuses: [['skku-human', '인문사회과학캠퍼스', '서울'], ['skku-natural', '자연과학캠퍼스', '수원']] },
 ];
 
@@ -76,6 +76,7 @@ export function applyCampusTheme(campus) {
 
 const initialConsonants = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
 function normalize(value) { return value.toLowerCase().replace(/\s+/g, ''); }
+function searchTerms(value) { return value.trim().toLowerCase().split(/\s+/).filter(Boolean); }
 function initials(value) {
   return [...value].map(char => {
     const code = char.charCodeAt(0) - 44032;
@@ -106,10 +107,10 @@ export function mountCampusSelection(container, { onSelect, onCancel } = {}) {
   const campusList = get('.cw-campuses');
   const start = get('.cw-enter');
   function filteredSchools() {
-    const query = normalize(search.value);
+    const terms = searchTerms(search.value);
     return schools.filter(item => {
       const keywords = normalize([item.name, item.short, item.en, item.aliases, ...item.campuses.flatMap(([, name, city]) => [name, city])].join(' '));
-      return keywords.includes(query) || initials(keywords).includes(query);
+      return terms.every(term => keywords.includes(term) || initials(keywords).includes(term));
     });
   }
   function renderSchools() {
@@ -154,9 +155,15 @@ export function mountCampusSelection(container, { onSelect, onCancel } = {}) {
     if (!button || !wrapper.contains(button)) return;
     if (button.matches('[data-school]')) {
       school = schools.find(record => record.id === button.dataset.school);
-      const query = normalize(search.value);
-      const matching = query && school.campuses.find(([, name, city]) => normalize(name + city).includes(query));
-      campus = campusRecord(school, matching || school.campuses.find(([id]) => id === campus.id) || school.campuses[0]);
+      const terms = searchTerms(search.value);
+      const matching = school.campuses.filter(([, name, city]) => {
+        const campusName = normalize(name.replace(/캠퍼스$/, ''));
+        return terms.some(term => {
+          const text = term.replace('에리카', 'erica');
+          return text === city || text.includes(campusName) || normalize(name + city).includes(text);
+        });
+      });
+      campus = campusRecord(school, (matching.length === 1 && matching[0]) || school.campuses.find(([id]) => id === campus.id) || school.campuses.find(([, , , available]) => available) || school.campuses[0]);
       renderSchools(); renderCampus();
       list.querySelector('[data-school="' + school.id + '"]')?.focus({ preventScroll: true });
     } else if (button.matches('[data-campus]')) {
