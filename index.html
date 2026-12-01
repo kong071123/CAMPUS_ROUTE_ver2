@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090e19"><meta name="description" content="명지대 자연캠퍼스와 서울대 관악캠퍼스 학생들이 제보한 지름길을 3D 지도와 내 시간표에서 찾아보세요."><title>CampusWay · 캠퍼스 지름길 지도</title><link rel="icon" href="./favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./timetable.css"><link rel="stylesheet" href="./navigation.css"><link rel="stylesheet" href="./onboarding.css"></head>
+<body><a href="#main" class="skip">본문 바로가기</a>
+<section id="campus-selection" aria-label="캠퍼스 선택" hidden></section>
+<header class="topbar" hidden><div class="top-inner">
+  <a href="#map" class="brand" aria-label="CampusWay 홈"><img src="./favicon.svg" alt=""><span>Campus<span>Way</span></span></a>
+  <nav class="primary-nav" aria-label="메인 메뉴">
+    <a href="#map" data-nav="map"><i data-icon="map"></i>캠퍼스 지도</a>
+    <a href="#timetable" data-nav="timetable"><i data-icon="calendar"></i>내 시간표</a>
+    <a href="#shortcuts" data-nav="shortcuts"><i data-icon="route"></i>지름길</a>
+    <a href="#transit" data-nav="transit"><i data-icon="bus"></i>역·정류장</a>
+  </nav>
+  <button class="campus-switch" id="campus-info"><span class="campus-dot"></span>학교·캠퍼스 선택<i data-icon="chevron-down"></i></button>
+</div></header>
+<main id="main" hidden>
+<section id="map-view" hidden></section>
+<section id="timetable-view" hidden></section><section id="shortcuts-view" hidden></section><section id="transit-view" hidden></section>
+<footer><span>CampusWay <b>·</b> <span id="footer-campus"></span></span><a id="campus-source" href="https://www.mju.ac.kr/campusMap/mjukr/view.do?findType=B" target="_blank" rel="noopener">공식 캠퍼스 안내도 <i data-icon="external"></i></a></footer>
+</main>
+<dialog id="dialog"><div class="dlg-shell"><button class="dlg-close icon-btn" aria-label="닫기"><i data-icon="x"></i></button><div id="dialog-content"></div></div></dialog><div id="toast" role="status"></div>
+<script type="module" src="./app.js"></script></body></html>

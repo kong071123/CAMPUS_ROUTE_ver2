@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/routes",
+      "destination": "https://campus-way-mju-yongin.alivereindeer1.chatgpt.site/api/routes"
+    }
+  ]
+}
